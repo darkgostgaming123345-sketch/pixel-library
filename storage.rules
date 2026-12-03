@@ -1,0 +1,39 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'darkgostgaming123345@gmail.com';
+    }
+
+    // Public read for published pattern images, video files, and thumbnails; admin-only write/delete
+    match /patterns/{allPaths=**} {
+      allow read: if true;
+      allow write, delete: if isAdmin() && request.resource.size < 25 * 1024 * 1024;
+    }
+
+    match /videos/{allPaths=**} {
+      allow read: if true;
+      allow write, delete: if isAdmin() && request.resource.size < 150 * 1024 * 1024;
+    }
+
+    match /thumbnails/{allPaths=**} {
+      allow read: if true;
+      allow write, delete: if isAdmin() && request.resource.size < 10 * 1024 * 1024;
+    }
+
+    // Screenshots are strictly Admin-only (read & write)
+    match /screenshots/{allPaths=**} {
+      allow read, write, delete: if isAdmin() && request.resource.size < 25 * 1024 * 1024;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
